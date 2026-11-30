@@ -32,11 +32,11 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess, returnUrl }: Login
   const { toast } = useToast();
   const router = useRouter();
 
-  const handleLoginSuccess = () => {
+  const handleLoginSuccess = React.useCallback(() => {
     if (returnUrl) {
       router.push(returnUrl);
     }
-  };
+  }, [returnUrl, router]);
 
   useEffect(() => {
     if (isOpen) {
@@ -66,48 +66,48 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess, returnUrl }: Login
 
   // Render Google Sign-In button
   useEffect(() => {
-    if (!GOOGLE_CLIENT_ID || !googleSdkLoaded || !googleBtnRef.current) return;
+    if (!isOpen || showRegister || !GOOGLE_CLIENT_ID || !googleSdkLoaded) return;
+    const container = googleBtnRef.current;
+    if (!container) return;
 
     const g = (window as any).google?.accounts?.id;
     if (!g) return;
 
-    // Initialize Google Identity Services first
-    g.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      context: "signin",
-      ux_mode: "popup",
-      callback: async (resp: any) => {
-        if (!resp?.credential) return;
-        setIsGoogleLoading(true);
-        try {
-          const { user } = await authService.loginWithGoogle(resp.credential);
-          setUser(user);
-          toast({ type: "success", title: "Signed in with Google.", message: "Welcome back!" });
-          onClose();
-          if (returnUrl) {
-            router.push(returnUrl);
+    const win = window as any;
+    if (win.__kiloGoogleGsiClientId !== GOOGLE_CLIENT_ID) {
+      g.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: async (resp: any) => {
+          if (!resp?.credential) return;
+          setIsGoogleLoading(true);
+          try {
+            const { user } = await authService.loginWithGoogle(resp.credential);
+            setUser(user);
+            toast({ type: "success", title: "Signed in with Google.", message: "Welcome back!" });
+            onClose();
+            handleLoginSuccess();
+          } catch (err: any) {
+            toast({ type: "error", title: "Google Login Failed", message: err?.message || "Google login failed." });
+          } finally {
+            setIsGoogleLoading(false);
           }
-        } catch (err: any) {
-          toast({ type: "error", title: "Google Login Failed", message: err?.message || "Google login failed." });
-        } finally {
-          setIsGoogleLoading(false);
-        }
-      },
-    });
+        },
+        ux_mode: "popup",
+      });
+      win.__kiloGoogleGsiClientId = GOOGLE_CLIENT_ID;
+    }
 
-    // Then render the button
-    g.renderButton(googleBtnRef.current, {
-      client_id: GOOGLE_CLIENT_ID,
-      context: "signin",
-      ux_mode: "popup",
-      size: "large",
-      width: "100%",
+    container.innerHTML = "";
+    const width = Math.max(280, Math.floor(container.offsetWidth || 360));
+    g.renderButton(container, {
       theme: "outline",
-      shape: "rectangular",
+      size: "large",
+      width,
       text: "continue_with",
+      shape: "rectangular",
       logo_alignment: "left",
     });
-  }, [GOOGLE_CLIENT_ID, googleSdkLoaded, googleBtnRef.current, onClose, returnUrl, router]);
+  }, [isOpen, showRegister, GOOGLE_CLIENT_ID, googleSdkLoaded, onClose, handleLoginSuccess, setUser, toast]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
