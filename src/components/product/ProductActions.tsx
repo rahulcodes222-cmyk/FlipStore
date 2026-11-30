@@ -459,7 +459,7 @@ export function ProductActions({ product }: ProductActionsProps) {
         )}
       </div>
     </div>
-    <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} returnUrl={`/product/${product.slug}`} />
+    <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} returnUrl={`/product/${product.slug}?buyNow=1`} />
     </>
   );
 }

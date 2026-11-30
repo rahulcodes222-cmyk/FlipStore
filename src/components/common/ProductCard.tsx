@@ -42,6 +42,7 @@ export function ProductCard({
   const cartItem = cartItems.find((i) => i.productId === product.id);
   const [cartQty, setCartQty] = useState<number>(cartItem?.quantity || 1);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [loginReturnUrl, setLoginReturnUrl] = useState(`/product/${product.slug}`);
   const [addedAnimation, setAddedAnimation] = React.useState(false);
 
   const handleQuickAdd = (e: React.MouseEvent) => {
@@ -59,6 +60,7 @@ export function ProductCard({
     e.preventDefault();
     e.stopPropagation();
     if (!isAuthenticated) {
+      setLoginReturnUrl(`/product/${product.slug}?buyNow=1`);
       setShowLoginModal(true);
       return;
     }
@@ -90,6 +92,7 @@ export function ProductCard({
     e.preventDefault();
     e.stopPropagation();
     if (!isAuthenticated) {
+      setLoginReturnUrl(`/product/${product.slug}`);
       setShowLoginModal(true);
       return;
     }
@@ -365,7 +368,7 @@ export function ProductCard({
         )}
       </div>
     </div>
-    <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} returnUrl={`/product/${product.slug}`} />
+    <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} returnUrl={loginReturnUrl} />
     </>
   );
 }
