@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Product } from "@/types";
 import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
@@ -30,6 +30,8 @@ interface ProductActionsProps {
 export function ProductActions({ product }: ProductActionsProps) {
   const router = useRouter();
   const currentPath = usePathname();
+  const searchParams = useSearchParams();
+  const fromBuyNow = searchParams.get("buyNow") === "1";
   const { toast } = useToast();
   const addItem = useCartStore((state) => state.addItem);
   const updateCartQty = useCartStore((state) => state.updateQuantity);
@@ -42,6 +44,10 @@ export function ProductActions({ product }: ProductActionsProps) {
   const cartItem = cartItems.find((i) => i.productId === product.id);
   const [cartQty, setCartQty] = useState<number>(cartItem?.quantity || 1);
   const [showLoginModal, setShowLoginModal] = useState(false);
+
+  React.useEffect(() => {
+    setCartQty(cartItem?.quantity || 1);
+  }, [cartItem?.quantity, product.id]);
 
   // Variant selections
   const [selectedStorage, setSelectedStorage] = useState<string | undefined>(
@@ -148,7 +154,7 @@ export function ProductActions({ product }: ProductActionsProps) {
       quantity,
       Object.keys(selectedVariants).length > 0 ? selectedVariants : undefined
     );
-    router.push(`/product/${product.slug}`);
+    router.push("/checkout");
   };
 
   const handleToggleWishlist = () => {
@@ -274,40 +280,42 @@ export function ProductActions({ product }: ProductActionsProps) {
 
       {/* 4. Quantity Selection & Stock Status */}
       <div className="flex flex-wrap items-center gap-4 pt-1">
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-[#878787] mb-1.5">
-            Quantity
-          </label>
-          <div className="flex items-center border border-[#E0E0E0] rounded-xs bg-white w-fit">
-            <button
-              type="button"
-              onClick={handleDecreaseQuantity}
-              disabled={quantity <= 1}
-              className={cn(
-                "px-3 py-2 min-h-[36px] min-w-[36px] text-sm font-bold transition-colors",
-                quantity <= 1 ? "text-gray-300 cursor-not-allowed" : "text-gray-700 hover:bg-gray-100 cursor-pointer"
-              )}
-              aria-label="Decrease quantity"
-            >
-              -
-            </button>
-            <span className="px-4 py-2 text-xs font-bold text-[#212121] min-w-10 text-center">
-              {quantity}
-            </span>
-            <button
-              type="button"
-              onClick={handleIncreaseQuantity}
-              disabled={quantity >= (product.stock || 10)}
-              className="px-3 py-2 min-h-[36px] min-w-[36px] text-sm font-bold text-gray-700 hover:bg-gray-100 cursor-pointer transition-colors"
-              aria-label="Increase quantity"
-            >
-              +
-            </button>
+        {!(isAuthenticated && isInCart) && !fromBuyNow && (
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#878787] mb-1.5">
+              Quantity
+            </label>
+            <div className="flex items-center border border-[#E0E0E0] rounded-xs bg-white w-fit">
+              <button
+                type="button"
+                onClick={handleDecreaseQuantity}
+                disabled={quantity <= 1}
+                className={cn(
+                  "px-3 py-2 min-h-[36px] min-w-[36px] text-sm font-bold transition-colors",
+                  quantity <= 1 ? "text-gray-300 cursor-not-allowed" : "text-gray-700 hover:bg-gray-100 cursor-pointer"
+                )}
+                aria-label="Decrease quantity"
+              >
+                -
+              </button>
+              <span className="px-4 py-2 text-xs font-bold text-[#212121] min-w-10 text-center">
+                {quantity}
+              </span>
+              <button
+                type="button"
+                onClick={handleIncreaseQuantity}
+                disabled={quantity >= (product.stock || 10)}
+                className="px-3 py-2 min-h-[36px] min-w-[36px] text-sm font-bold text-gray-700 hover:bg-gray-100 cursor-pointer transition-colors"
+                aria-label="Increase quantity"
+              >
+                +
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Stock Status Indicator */}
-        <div className="mt-4">
+        <div className={!(isAuthenticated && isInCart) && !fromBuyNow ? "mt-4" : ""}>
           {!product.inStock ? (
             <span className="text-red-600 font-bold text-xs">Currently Out of Stock</span>
           ) : product.stock < 10 ? (

@@ -39,6 +39,7 @@ export function ImageGallery({ images, title }: ImageGalleryProps) {
     <div className="flex flex-col gap-3 select-none">
       {/* Main Image Viewport with Interactive Zoom */}
       <div
+        id="product-image"
         ref={containerRef}
         onMouseEnter={() => setIsZooming(true)}
         onMouseLeave={() => setIsZooming(false)}

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useLayoutEffect } from "react";
 import Link from "next/link";
 import { Product } from "@/types";
 import { ImageGallery } from "./ImageGallery";
@@ -21,6 +21,17 @@ interface ProductDetailsViewProps {
 }
 
 export function ProductDetailsView({ product }: ProductDetailsViewProps) {
+  useLayoutEffect(() => {
+    if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+    const prevHtml = document.documentElement.style.scrollBehavior;
+    const prevBody = document.body.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = "auto";
+    document.body.style.scrollBehavior = "auto";
+    window.scrollTo(0, 0);
+    document.documentElement.style.scrollBehavior = prevHtml;
+    document.body.style.scrollBehavior = prevBody;
+  }, [product.id]);
+
   return (
     <div className="space-y-6">
       {/* 1. Track recently viewed in client store */}

@@ -1,11 +1,8 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { productService } from "@/services/productService";
-import { categoryService } from "@/services/categoryService";
 import { ProductDetailsView } from "@/components/product/ProductDetailsView";
-import { ProductListingClient } from "@/components/products";
 import { EmptyState } from "@/components/common/EmptyState";
-import { Skeleton } from "@/components/common/Skeleton";
 
 interface ProductDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -56,7 +53,7 @@ export default async function ProductDetailPage({
   }
 
   return (
-    <div className="max-w-[1280px] mx-auto px-3 sm:px-4 py-6">
+    <div id="product-page-top" className="max-w-[1280px] mx-auto px-3 sm:px-4 py-6 scroll-mt-24">
       <ProductDetailsView product={product} />
     </div>
   );

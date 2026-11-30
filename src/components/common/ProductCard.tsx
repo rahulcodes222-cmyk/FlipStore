@@ -58,15 +58,11 @@ export function ProductCard({
   const handleBuyNow = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const productUrl = `/product/${product.slug}`;
     if (!isAuthenticated) {
       setShowLoginModal(true);
       return;
     }
-    if (!isInCart) {
-      addItemToCart(product, 1);
-    }
-    router.push(productUrl);
+    router.push(`/product/${product.slug}?buyNow=1`);
   };
 
   const handleDecreaseCartQty = (e: React.MouseEvent) => {

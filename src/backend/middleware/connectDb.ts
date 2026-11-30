@@ -9,6 +9,12 @@ import { connectDB, runWithDbReconnect } from '@/backend/config/db';
 import { createErrorResponse } from '@/backend/utils/response';
 import { HTTP_STATUS } from '@/backend/constants';
 
+function isNextPrerenderInterrupt(error: unknown): boolean {
+  const digest = (error as any)?.digest;
+  const msg = error instanceof Error ? error.message : String(error ?? '');
+  return digest === 'NEXT_PRERENDER_INTERRUPTED' || msg.includes('NEXT_PRERENDER_INTERRUPTED') || /needs to bail out of prerendering/i.test(msg);
+}
+
 /**
  * Middleware wrapper to ensure DB connection before handler execution.
  * Usage: export const GET = withDatabase(async (req) => { ... });
@@ -20,6 +26,7 @@ export function withDatabase(
     try {
       return await runWithDbReconnect(() => handler(req, context));
     } catch (error: unknown) {
+      if (isNextPrerenderInterrupt(error)) throw error;
       const message = error instanceof Error ? error.message : 'Database connection unavailable.';
       console.error('[Database] Connection/request failed:', error);
       const isConnMsg = /client must be connected|topology is closed|connection closed|server selection timed out|database connection/i.test(message);
