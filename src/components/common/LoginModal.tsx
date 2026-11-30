@@ -28,6 +28,7 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess, returnUrl }: Login
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [googleSdkLoaded, setGoogleSdkLoaded] = useState(false);
   const googleBtnRef = useRef<HTMLDivElement>(null);
+  const googleRenderedRef = useRef(false);
   const setUser = useAuthStore((state) => state.setUser);
   const { toast } = useToast();
   const router = useRouter();
@@ -64,6 +65,12 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess, returnUrl }: Login
     }
   }, [GOOGLE_CLIENT_ID]);
 
+  useEffect(() => {
+    if (!isOpen) {
+      googleRenderedRef.current = false;
+    }
+  }, [isOpen]);
+
   // Render Google Sign-In button
   useEffect(() => {
     if (!isOpen || showRegister || !GOOGLE_CLIENT_ID || !googleSdkLoaded) return;
@@ -97,16 +104,27 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess, returnUrl }: Login
       win.__kiloGoogleGsiClientId = GOOGLE_CLIENT_ID;
     }
 
-    container.innerHTML = "";
-    const width = Math.max(280, Math.floor(container.offsetWidth || 360));
-    g.renderButton(container, {
-      theme: "outline",
-      size: "large",
-      width,
-      text: "continue_with",
-      shape: "rectangular",
-      logo_alignment: "left",
-    });
+    if (googleRenderedRef.current && container.childElementCount > 0) return;
+
+    let raf = 0;
+    const render = () => {
+      if (!googleBtnRef.current) return;
+      const el = googleBtnRef.current;
+      const width = Math.max(280, Math.floor(el.getBoundingClientRect().width || el.offsetWidth || 360));
+      el.innerHTML = "";
+      g.renderButton(el, {
+        theme: "outline",
+        size: "large",
+        width,
+        text: "continue_with",
+        shape: "rectangular",
+        logo_alignment: "left",
+      });
+      googleRenderedRef.current = true;
+    };
+
+    raf = window.requestAnimationFrame(render);
+    return () => window.cancelAnimationFrame(raf);
   }, [isOpen, showRegister, GOOGLE_CLIENT_ID, googleSdkLoaded, onClose, handleLoginSuccess, setUser, toast]);
 
   const handleSubmit = async (e: React.FormEvent) => {

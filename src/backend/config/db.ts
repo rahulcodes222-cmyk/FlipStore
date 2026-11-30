@@ -42,6 +42,11 @@ if (!(global as unknown as { mongoose?: MongooseCache }).mongoose) {
   (global as any).mongoose = cached;
 }
 
+const DEFAULT_MAX_LISTENERS = 20;
+if (mongoose.connection.getMaxListeners() < DEFAULT_MAX_LISTENERS) {
+  mongoose.connection.setMaxListeners(DEFAULT_MAX_LISTENERS);
+}
+
 function isLocalUri(uri: string): boolean {
   return /mongodb(\+srv)?:\/\/(127\.0\.0\.1|localhost|\[::1\])/i.test(uri);
 }
