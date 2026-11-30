@@ -62,7 +62,7 @@ export function ProductCard({
       setShowLoginModal(true);
       return;
     }
-    router.push(`/product/${product.slug}?buyNow=1`);
+    router.push(`/product/${product.slug}?buyNow=1`, { scroll: true });
   };
 
   const handleDecreaseCartQty = (e: React.MouseEvent) => {

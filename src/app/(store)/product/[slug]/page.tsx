@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { productService } from "@/services/productService";
 import { ProductDetailsView } from "@/components/product/ProductDetailsView";
+import { ProductPageScrollReset } from "@/components/product/ProductPageScrollReset";
 import { EmptyState } from "@/components/common/EmptyState";
 
 interface ProductDetailPageProps {
@@ -53,8 +54,11 @@ export default async function ProductDetailPage({
   }
 
   return (
-    <div id="product-page-top" className="max-w-[1280px] mx-auto px-3 sm:px-4 py-6 scroll-mt-24">
-      <ProductDetailsView product={product} />
-    </div>
+    <>
+      <ProductPageScrollReset resetKey={slug} />
+      <div id="product-page-top" className="max-w-[1280px] mx-auto px-3 sm:px-4 py-6 scroll-mt-24">
+        <ProductDetailsView product={product} />
+      </div>
+    </>
   );
 }

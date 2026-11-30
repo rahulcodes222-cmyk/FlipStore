@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useLayoutEffect } from "react";
+import React, { useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { Product } from "@/types";
 import { ImageGallery } from "./ImageGallery";
@@ -21,19 +21,37 @@ interface ProductDetailsViewProps {
 }
 
 export function ProductDetailsView({ product }: ProductDetailsViewProps) {
+  const [ready, setReady] = useState(false);
+
   useLayoutEffect(() => {
     if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
     const prevHtml = document.documentElement.style.scrollBehavior;
     const prevBody = document.body.style.scrollBehavior;
     document.documentElement.style.scrollBehavior = "auto";
     document.body.style.scrollBehavior = "auto";
-    window.scrollTo(0, 0);
-    document.documentElement.style.scrollBehavior = prevHtml;
-    document.body.style.scrollBehavior = prevBody;
+
+    const scrollTop = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+
+    scrollTop();
+    setReady(true);
+    const raf = window.requestAnimationFrame(scrollTop);
+    const t = window.setTimeout(scrollTop, 0);
+
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(t);
+      document.documentElement.style.scrollBehavior = prevHtml;
+      document.body.style.scrollBehavior = prevBody;
+      if ("scrollRestoration" in window.history) window.history.scrollRestoration = "auto";
+    };
   }, [product.id]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" style={{ opacity: ready ? 1 : 0, transition: ready ? "opacity 120ms ease-out" : "none" }}>
       {/* 1. Track recently viewed in client store */}
       <RecentlyViewedTracker product={product} />
 
