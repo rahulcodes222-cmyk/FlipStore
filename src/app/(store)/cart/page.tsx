@@ -489,20 +489,6 @@ export default function CartPage() {
     );
   }
 
-  if (items.length === 0 && savedItems.length === 0) {
-    return (
-      <div className="max-w-[1280px] mx-auto px-4 py-8">
-        <EmptyState
-          preset="cart"
-          title="Your Shopping Cart is Empty"
-          description="Looks like you haven't added anything yet. Explore our top deals now!"
-          actionText="Shop Trending Deals"
-          actionHref="/"
-        />
-      </div>
-    );
-  }
-
   if (!isAuthenticated) {
     return (
       <div className="max-w-[1280px] mx-auto px-4 py-16 text-center">
@@ -512,6 +498,20 @@ export default function CartPage() {
           description="Your cart items are private to your account. Log in to see your saved items and proceed to checkout."
           actionText="Sign In"
           actionHref="/login?redirect=/cart"
+        />
+      </div>
+    );
+  }
+
+  if (items.length === 0 && savedItems.length === 0) {
+    return (
+      <div className="max-w-[1280px] mx-auto px-4 py-8">
+        <EmptyState
+          preset="cart"
+          title="Your Shopping Cart is Empty"
+          description="Looks like you haven't added anything yet. Explore our top deals now!"
+          actionText="Shop Trending Deals"
+          actionHref="/"
         />
       </div>
     );

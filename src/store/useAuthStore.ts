@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { User } from "@/types";
-import { useCartStore } from "./useCartStore";
 import { useWishlistStore } from "./useWishlistStore";
 
 interface AuthState {
@@ -28,7 +27,6 @@ export const useAuthStore = create<AuthState>()(
 
       logout: () => {
         set({ user: null, isAuthenticated: false });
-        try { useCartStore.getState().clearCart(); } catch {}
         try { useWishlistStore.getState().clearWishlist(); } catch {}
       },
 

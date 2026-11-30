@@ -24,6 +24,7 @@
 
 import { Address, User, CartItem } from "@/types";
 import { useAuthStore } from "@/store/useAuthStore";
+import { useCartStore } from "@/store/useCartStore";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 const AUTH_USER_KEY = "my_ecommerce_current_user_v1";
@@ -84,6 +85,7 @@ function persistSession(user: User): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+    try { useCartStore.getState().restoreCartForUser(user.id); } catch {}
     useAuthStore.getState().setUser(user);
   } catch {
     // ignore
@@ -182,6 +184,10 @@ export async function register(input: {
  */
 export async function logout(): Promise<void> {
   try {
+    const userId = useAuthStore.getState().user?.id;
+    if (userId) {
+      try { useCartStore.getState().saveCartForUser(userId); } catch {}
+    }
     await fetch(`${API_BASE}/api/v1/auth/logout`, {
       method: "POST",
       credentials: "include",

@@ -44,7 +44,7 @@ export function Header() {
   const rawWishlistCount = useWishlistStore((state) => state.items.length);
   const { user, isAuthenticated, logout } = useAuthStore();
 
-  const cartCount = isHydrated ? rawCartCount : 0;
+  const cartCount = isHydrated && isAuthenticated ? rawCartCount : 0;
   const wishlistCount = isHydrated ? rawWishlistCount : 0;
   const currentUser = isHydrated ? user : null;
   const isUserLoggedIn = isHydrated ? isAuthenticated : false;

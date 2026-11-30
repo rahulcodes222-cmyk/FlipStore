@@ -280,7 +280,7 @@ export function ProductActions({ product }: ProductActionsProps) {
 
       {/* 4. Quantity Selection & Stock Status */}
       <div className="flex flex-wrap items-center gap-4 pt-1">
-        {!(isAuthenticated && isInCart) && !fromBuyNow && (
+        {!(isAuthenticated && isInCart) && (
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-[#878787] mb-1.5">
               Quantity
@@ -315,7 +315,7 @@ export function ProductActions({ product }: ProductActionsProps) {
         )}
 
         {/* Stock Status Indicator */}
-        <div className={!(isAuthenticated && isInCart) && !fromBuyNow ? "mt-4" : ""}>
+        <div className={!(isAuthenticated && isInCart) ? "mt-4" : ""}>
           {!product.inStock ? (
             <span className="text-red-600 font-bold text-xs">Currently Out of Stock</span>
           ) : product.stock < 10 ? (

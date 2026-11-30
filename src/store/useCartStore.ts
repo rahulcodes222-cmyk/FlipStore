@@ -15,6 +15,8 @@ interface CartState {
   applyCoupon: (coupon: Coupon) => void;
   removeCoupon: () => void;
   clearCart: () => void;
+  saveCartForUser: (userId: string) => void;
+  restoreCartForUser: (userId: string) => void;
   setHasHydrated: (state: boolean) => void;
 
   // Computed helper
@@ -86,6 +88,29 @@ export const useCartStore = create<CartState>()(
 
       clearCart: () => {
         set({ items: [], appliedCoupon: null });
+      },
+
+      saveCartForUser: (userId) => {
+        if (typeof window === "undefined" || !userId) return;
+        try {
+          const { items, appliedCoupon } = get();
+          localStorage.setItem(
+            `my_ecommerce_cart_user_${userId}`,
+            JSON.stringify({ items, appliedCoupon })
+          );
+        } catch {}
+      },
+
+      restoreCartForUser: (userId) => {
+        if (typeof window === "undefined" || !userId) return;
+        try {
+          const raw = localStorage.getItem(`my_ecommerce_cart_user_${userId}`);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.items)) {
+            set({ items: parsed.items, appliedCoupon: parsed.appliedCoupon ?? null });
+          }
+        } catch {}
       },
 
       setHasHydrated: (hasHydrated) => {
