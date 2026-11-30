@@ -12,10 +12,16 @@ type TicketStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
 
 interface SupportTicket {
   id: string;
+  ticketNumber?: string;
+  userId?: string;
+  userRole?: string;
   sellerId?: string;
   sellerName?: string;
   sellerEmail?: string;
   storeName?: string;
+  orderId?: string;
+  orderNumber?: string;
+  category?: string;
   subject: string;
   message: string;
   status: TicketStatus | string;
@@ -51,7 +57,7 @@ export function AdminSupportTicketsClient() {
       const data = await adminService.getSupportTickets({ status: status || undefined, search: search || undefined });
       setTickets(Array.isArray(data) ? data : []);
     } catch (e: any) {
-      error(e?.message || "Failed to load seller support tickets");
+      error(e?.message || "Failed to load support tickets");
       setTickets([]);
     } finally {
       setLoading(false);
@@ -69,7 +75,7 @@ export function AdminSupportTicketsClient() {
     const q = search.trim().toLowerCase();
     if (!q) return tickets;
     return tickets.filter((t) =>
-      [t.subject, t.message, t.sellerName, t.sellerEmail, t.storeName, t.sellerId, t.priority, t.status]
+      [t.subject, t.message, t.sellerName, t.sellerEmail, t.storeName, t.sellerId, t.priority, t.status, t.ticketNumber, t.orderId, t.orderNumber, t.userRole, t.category]
         .some((v) => String(v || "").toLowerCase().includes(q))
     );
   }, [tickets, search]);
@@ -104,10 +110,10 @@ export function AdminSupportTicketsClient() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-[#212121] tracking-tight">Seller Support</h1>
+            <h1 className="text-2xl font-black text-[#212121] tracking-tight">Support Tickets</h1>
             <span className="bg-gray-200 text-gray-700 text-xs font-bold px-2 py-0.5 rounded-full">{filtered.length} Messages</span>
           </div>
-          <p className="text-xs text-gray-500 mt-1">Messages submitted by sellers from Help & Support.</p>
+          <p className="text-xs text-gray-500 mt-1">Support requests submitted by customers and sellers.</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void load({ silent: true })} className="h-9 text-xs font-semibold bg-white border-gray-300" disabled={refreshing || loading}>
           <RefreshCw size={13} className={cn("mr-1.5", (refreshing || loading) && "animate-spin")} /> Refresh
@@ -146,13 +152,13 @@ export function AdminSupportTicketsClient() {
       {loading ? (
         <div className="py-20 text-center text-gray-500 text-xs">
           <RefreshCw className="w-6 h-6 animate-spin text-[#2874F0] mx-auto mb-2" />
-          Loading seller support messages...
+          Loading support tickets...
         </div>
       ) : filtered.length === 0 ? (
         <div className="py-16 text-center text-gray-500 text-xs bg-white rounded border border-gray-200">
           <LifeBuoy className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-          <p className="font-bold text-gray-700 text-sm">No seller support messages</p>
-          <p className="mt-1">Messages sent by sellers from Help & Support will appear here.</p>
+          <p className="font-bold text-gray-700 text-sm">No support tickets</p>
+          <p className="mt-1">Support requests from customers and sellers will appear here.</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -173,8 +179,11 @@ export function AdminSupportTicketsClient() {
                     <p className="text-xs text-[#555] mt-1 whitespace-pre-wrap break-words">{t.message}</p>
                   </div>
                   <div className="text-[11px] text-gray-500 flex flex-wrap gap-x-4 gap-y-1">
-                    <span><span className="font-semibold text-gray-700">Seller:</span> {t.sellerName || "Seller"}{t.storeName ? ` (${t.storeName})` : ""}</span>
+                    <span><span className="font-semibold text-gray-700">{String(t.userRole).toLowerCase() === "customer" ? "Customer" : "Seller"}:</span> {t.sellerName || (String(t.userRole).toLowerCase() === "customer" ? "Customer" : "Seller")}{t.storeName ? ` (${t.storeName})` : ""}</span>
                     {t.sellerEmail ? <span><span className="font-semibold text-gray-700">Email:</span> {t.sellerEmail}</span> : null}
+                    {t.ticketNumber ? <span><span className="font-semibold text-gray-700">Ticket:</span> <span className="font-mono">{t.ticketNumber}</span></span> : null}
+                    {t.orderNumber || t.orderId ? <span><span className="font-semibold text-gray-700">Order:</span> <span className="font-mono">{t.orderNumber || t.orderId}</span></span> : null}
+                    {t.category ? <span><span className="font-semibold text-gray-700">Category:</span> {String(t.category).replace(/_/g, " ")}</span> : null}
                     {t.sellerId ? <span><span className="font-semibold text-gray-700">Seller ID:</span> <span className="font-mono">{t.sellerId}</span></span> : null}
                     <span><span className="font-semibold text-gray-700">Updated:</span> {new Date(t.updatedAt || t.createdAt).toLocaleString("en-IN")}</span>
                   </div>

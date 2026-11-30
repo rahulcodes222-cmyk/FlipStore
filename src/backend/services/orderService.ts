@@ -170,7 +170,7 @@ function maskAddressForVendor(addr: any) {
   };
 }
 
-function resolveProductPricing(product: IProductDocument, variantId?: string) {
+function resolveProductPricing(product: IProductDocument, variantId?: string, dealOverride?: { dealPrice: number | null } | null) {
   if (variantId) {
     const variant = (product.variants || []).find((v: any) => v.id === variantId || v._id?.toString?.() === variantId);
     if (!variant) throw new Error(`Variant not found for ${product.name}.`);
@@ -182,9 +182,15 @@ function resolveProductPricing(product: IProductDocument, variantId?: string) {
       thumbnail: product.images?.find((img: any) => img.isPrimary)?.url || product.images?.[0]?.url || '',
     };
   }
+  const baseMrp = Number(product.mrp ?? product.price);
+  let price = Number(product.price);
+  const dp = dealOverride?.dealPrice;
+  if (dp !== null && dp !== undefined && Number.isFinite(Number(dp))) {
+    price = Math.max(0, Math.min(Number(dp), baseMrp > 0 ? baseMrp : Number(dp)));
+  }
   return {
-    price: Number(product.price),
-    mrp: Number(product.mrp ?? product.price),
+    price,
+    mrp: baseMrp,
     stock: Number(product.stock ?? 0),
     title: product.name,
     thumbnail: product.images?.find((img: any) => img.isPrimary)?.url || product.images?.[0]?.url || '',
@@ -337,6 +343,8 @@ async function buildOrderItemsFromInput(
   const q = ProductModel.find({ _id: { $in: productIds }, status: 'PUBLISHED' });
   const products = session ? await q.session(session).exec() : await q.exec();
   const productMap = new Map(products.map((p: any) => [toId(p._id), p]));
+  const { getActiveDealOverrideMap } = await import('@/backend/services/homepageSectionService');
+  const dealMap = await getActiveDealOverrideMap(productIds);
 
   const orderItems: any[] = [];
   let totalMrp = 0; let subtotal = 0;
@@ -345,7 +353,7 @@ async function buildOrderItemsFromInput(
   for (const cartItem of normalized) {
     const product = productMap.get(cartItem.productId);
     if (!product) throw new Error(`Product not found: ${cartItem.productId}`);
-    const pricing = resolveProductPricing(product, cartItem.variantId);
+    const pricing = resolveProductPricing(product, cartItem.variantId, dealMap.get(cartItem.productId) || null);
     if (pricing.stock <= 0) throw new Error(`${pricing.title} is out of stock.`);
     if (cartItem.quantity > pricing.stock) throw new Error(`Only ${pricing.stock} units available for ${pricing.title}.`);
 
@@ -380,6 +388,8 @@ export async function getCheckoutSummary(userId: string, input: CheckoutSummaryI
   const productIds = input.cartItems.map((i) => i.productId);
   const products = await ProductModel.find({ _id: { $in: productIds }, status: 'PUBLISHED' }).lean().exec();
   const productMap = new Map(products.map((p: any) => [toId(p._id), p as IProductDocument]));
+  const { getActiveDealOverrideMap } = await import('@/backend/services/homepageSectionService');
+  const dealMap = await getActiveDealOverrideMap(productIds);
 
   const items: Array<any> = [];
   let totalMrp = 0;
@@ -389,7 +399,7 @@ export async function getCheckoutSummary(userId: string, input: CheckoutSummaryI
   for (const cartItem of input.cartItems) {
     const product = productMap.get(cartItem.productId);
     if (!product) throw new Error(`Product not found: ${cartItem.productId}`);
-    const pricing = resolveProductPricing(product, cartItem.variantId);
+    const pricing = resolveProductPricing(product, cartItem.variantId, dealMap.get(cartItem.productId) || null);
     if (pricing.stock <= 0) throw new Error(`${pricing.title} is out of stock.`);
     if (cartItem.quantity > pricing.stock) throw new Error(`Only ${pricing.stock} units available for ${pricing.title}.`);
 

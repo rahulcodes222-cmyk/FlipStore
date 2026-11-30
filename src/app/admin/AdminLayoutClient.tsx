@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -22,6 +22,7 @@ import {
   LogOut,
   Store,
   BadgeCheck,
+  LayoutGrid,
   LifeBuoy,
   Image as ImageIcon,
 } from "lucide-react";
@@ -37,10 +38,11 @@ const NAV_ITEMS = [
   { label: "Product Approvals", href: "/admin/product-approvals", icon: BadgeCheck },
   { label: "Categories", href: "/admin/categories", icon: Layers },
   { label: "Banners", href: "/admin/banners", icon: ImageIcon },
+  { label: "Homepage Sections", href: "/admin/homepage-sections", icon: LayoutGrid },
   { label: "Orders", href: "/admin/orders", icon: ShoppingBag },
   { label: "Customers", href: "/admin/customers", icon: Users },
   { label: "Seller Requests", href: "/admin/vendors", icon: Store },
-  { label: "Seller Support", href: "/admin/support-tickets", icon: LifeBuoy },
+  { label: "Support", href: "/admin/support-tickets", icon: LifeBuoy },
   { label: "Coupons", href: "/admin/coupons", icon: Ticket },
   { label: "Reviews", href: "/admin/reviews", icon: Star },
   { label: "Settings", href: "/admin/settings", icon: Settings },
@@ -166,10 +168,10 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="p-3 mx-3 mb-3 bg-[#0d1624] border border-[#21314d] rounded-sm text-[10px] text-gray-400">
+        {/* <div className="p-3 mx-3 mb-3 bg-[#0d1624] border border-[#21314d] rounded-sm text-[10px] text-gray-400">
           <div className="flex items-center gap-1 font-bold text-amber-400 mb-0.5"><ShieldAlert size={11} /><span>Admin Access</span></div>
           <p className="leading-snug">Signed-in admin session required for database-backed admin actions.</p>
-        </div>
+        </div> */}
 
         <div className="p-3 border-t border-[#21314d] flex items-center justify-between text-xs">
           <Link href="/" className="flex items-center gap-1.5 text-gray-400 hover:text-white font-medium transition-colors"><ExternalLink size={13} /><span>View Storefront</span></Link>
@@ -205,3 +207,5 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+

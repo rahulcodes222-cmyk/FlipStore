@@ -11,6 +11,7 @@ export interface DealsSectionProps {
   title?: string;
   subtitle?: string;
   viewAllHref?: string;
+  timerEndsAt?: string | null;
 }
 
 export function DealsSection({
@@ -18,28 +19,48 @@ export function DealsSection({
   title = "Deals of the Day",
   subtitle = "Lowest prices guaranteed on top-rated brands",
   viewAllHref = "/offers",
+  timerEndsAt = null,
 }: DealsSectionProps) {
-  // Mock countdown timer for urgency (14h 25m 40s)
-  const [timeLeft, setTimeLeft] = useState({ hours: 14, minutes: 25, seconds: 40 });
+  const [timeLeft, setTimeLeft] = useState<{ hours: number; minutes: number; seconds: number } | null>(null);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev.seconds > 0) {
-          return { ...prev, seconds: prev.seconds - 1 };
-        } else if (prev.minutes > 0) {
-          return { ...prev, minutes: prev.minutes - 1, seconds: 59 };
-        } else if (prev.hours > 0) {
-          return { hours: prev.hours - 1, minutes: 59, seconds: 59 };
-        }
-        return { hours: 23, minutes: 59, seconds: 59 };
-      });
-    }, 1000);
-
+    if (!timerEndsAt) { setTimeLeft(null); return; }
+    const endMs = new Date(timerEndsAt).getTime();
+    if (Number.isNaN(endMs)) { setTimeLeft(null); return; }
+    const tick = () => {
+      const diff = Math.max(0, endMs - Date.now());
+      const totalSeconds = Math.floor(diff / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      setTimeLeft({ hours, minutes, seconds });
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [timerEndsAt]);
 
   const formatUnit = (n: number) => n.toString().padStart(2, "0");
+  const isExpired = !!timerEndsAt && timeLeft !== null && timeLeft.hours === 0 && timeLeft.minutes === 0 && timeLeft.seconds === 0;
+
+  const displayProducts = React.useMemo(() => {
+    if (!isExpired) return products;
+    return products.map((p: any) => {
+      if (!p?.dealActive && !p?.dealEndsAt) return p;
+      const baseMrp = Number(p?.mrp ?? p?.price ?? 0);
+      const originalPrice = Number(p?.originalPrice ?? p?.price ?? 0);
+      const price = originalPrice > 0 ? originalPrice : baseMrp;
+      const discountPercentage = baseMrp > price ? Math.round(((baseMrp - price) / baseMrp) * 100) : 0;
+      return {
+        ...p,
+        price,
+        mrp: baseMrp,
+        discountPercentage,
+        dealActive: false,
+        dealBadges: [],
+      };
+    });
+  }, [products, isExpired]);
 
   return (
     <section className="w-full bg-white border border-[#E0E0E0] rounded-sm p-4 sm:p-5 shadow-2xs mb-6">
@@ -59,23 +80,19 @@ export function DealsSection({
 
         {/* Live Urgency Countdown Timer */}
         <div className="flex items-center gap-3 self-start sm:self-auto">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#878787]">
-            <Timer size={16} className="text-[#2874F0]" />
-            <span className="hidden sm:inline">Ends in:</span>
-            <div className="flex items-center gap-1 font-mono text-xs font-bold text-white">
-              <span className="bg-[#172337] px-1.5 py-0.5 rounded-xs">
-                {formatUnit(timeLeft.hours)}h
-              </span>
-              <span className="text-[#172337]">:</span>
-              <span className="bg-[#172337] px-1.5 py-0.5 rounded-xs">
-                {formatUnit(timeLeft.minutes)}m
-              </span>
-              <span className="text-[#172337]">:</span>
-              <span className="bg-[#FB641B] px-1.5 py-0.5 rounded-xs">
-                {formatUnit(timeLeft.seconds)}s
-              </span>
+          {timeLeft && (
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#878787]">
+              <Timer size={16} className="text-[#2874F0]" />
+              <span className="hidden sm:inline">{isExpired ? "Ended" : "Ends in:"}</span>
+              <div className="flex items-center gap-1 font-mono text-xs font-bold text-white">
+                <span className="bg-[#172337] px-1.5 py-0.5 rounded-xs">{formatUnit(timeLeft.hours)}h</span>
+                <span className="text-[#172337]">:</span>
+                <span className="bg-[#172337] px-1.5 py-0.5 rounded-xs">{formatUnit(timeLeft.minutes)}m</span>
+                <span className="text-[#172337]">:</span>
+                <span className="bg-[#FB641B] px-1.5 py-0.5 rounded-xs">{formatUnit(timeLeft.seconds)}s</span>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* View All Button */}
           <Link
@@ -90,7 +107,7 @@ export function DealsSection({
 
       {/* Responsive Product Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-2.5">
-        {products.map((product) => (
+        {displayProducts.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
       </div>

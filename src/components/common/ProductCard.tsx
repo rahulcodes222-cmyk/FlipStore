@@ -250,6 +250,8 @@ export function ProductCard({
 
   // Standard Vertical Flipkart-Style Card
   const discount = product.discountPercentage ?? (product.mrp > product.price ? Math.round(((product.mrp - product.price) / product.mrp) * 100) : 0);
+  const dealBadges = Array.isArray((product as any).dealBadges) ? (product as any).dealBadges.filter(Boolean).slice(0, 3) : [];
+  const dealActive = !!(product as any).dealActive;
   return (
     <>
     <div
@@ -315,6 +317,13 @@ export function ProductCard({
           )}
         </div>
 
+        {dealActive && dealBadges.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-1">
+            {dealBadges.map((b: string) => (
+              <span key={b} className="text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] bg-[#FFF3E0] text-[#E65100] border border-[#FFE0B2] uppercase tracking-wide">{b}</span>
+            ))}
+          </div>
+        )}
         {/* Delivery / stock hint */}
         <p className="text-[11px] text-[#212121] mt-1">
           {product.isFreeDelivery ? <span className="text-[#388E3C] font-medium">Free delivery</span> : "Delivery charges apply"}

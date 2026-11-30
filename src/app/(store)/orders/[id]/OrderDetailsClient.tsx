@@ -106,6 +106,14 @@ export function OrderDetailsClient({ orderId }: { orderId: string }) {
   const [reviewedProducts, setReviewedProducts] = useState<Record<string, boolean>>({});
   const [myReviews, setMyReviews] = useState<Record<string, Review | null>>({});
 
+  // Support ticket state
+  const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
+  const [supportSubject, setSupportSubject] = useState("");
+  const [supportCategory, setSupportCategory] = useState("ORDER_ISSUE");
+  const [supportMessage, setSupportMessage] = useState("");
+  const [isSupportSubmitting, setIsSupportSubmitting] = useState(false);
+  const [supportTickets, setSupportTickets] = useState<any[]>([]);
+
   const isReviewEligibleOrder = useMemo(() => {
     const st = String(order?.orderStatus || "").toUpperCase();
     return !!order && st === "DELIVERED";
@@ -120,6 +128,9 @@ export function OrderDetailsClient({ orderId }: { orderId: string }) {
         if (!isCancelled) {
           setOrder(found);
           setIsLoading(false);
+          if (found?.id || found?.orderNumber) {
+            void loadSupportTickets(String(found.orderNumber || found.id));
+          }
         }
       } catch (err) {
         console.error(err);
@@ -235,6 +246,53 @@ export function OrderDetailsClient({ orderId }: { orderId: string }) {
       toast({ type: "error", message: msg });
     } finally {
       setIsReturning(false);
+    }
+  };
+
+  const loadSupportTickets = async (oid: string) => {
+    try {
+      const res = await fetch(`/api/v1/support-tickets?orderId=${encodeURIComponent(oid)}`, { credentials: "include" });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json?.success !== false) {
+        const list = Array.isArray(json?.data?.tickets) ? json.data.tickets : [];
+        setSupportTickets(list);
+      }
+    } catch {}
+  };
+
+  const handleSubmitSupportTicket = async () => {
+    if (!order) return;
+    const subject = supportSubject.trim();
+    const message = supportMessage.trim();
+    if (subject.length < 3) { toast({ type: "error", message: "Subject must be at least 3 characters." }); return; }
+    if (message.length < 10) { toast({ type: "error", message: "Please describe your issue in at least 10 characters." }); return; }
+    setIsSupportSubmitting(true);
+    try {
+      const res = await fetch("/api/v1/support-tickets", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: order.id || order.orderNumber,
+          subject,
+          message,
+          category: supportCategory,
+          priority: "MEDIUM",
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.message || json?.error?.message || "Failed to submit support request.");
+      }
+      const ticket = json?.data?.ticket;
+      if (ticket) setSupportTickets((prev) => [ticket, ...prev.filter((t) => String(t?.id) !== String(ticket?.id))]);
+      setIsSupportModalOpen(false);
+      setSupportMessage("");
+      toast({ type: "success", title: "Support request submitted", message: `Ticket ${ticket?.ticketNumber || ""} created for Order #${order.orderNumber}.` });
+    } catch (e: any) {
+      toast({ type: "error", message: e?.message || "Failed to submit support request." });
+    } finally {
+      setIsSupportSubmitting(false);
     }
   };
 
@@ -783,24 +841,40 @@ export function OrderDetailsClient({ orderId }: { orderId: string }) {
             )}
 
             {/* Help & Support strip */}
-            <div className="bg-white border border-[#E0E0E0] rounded-sm p-4 shadow-2xs flex items-center justify-between text-xs text-[#555]">
-              <div className="flex items-center gap-2">
-                <HelpCircle size={16} className="text-[#2874F0]" />
-                <span>Need help with this order or return request?</span>
+            <div className="bg-white border border-[#E0E0E0] rounded-sm p-4 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between text-xs text-[#555]">
+                <div className="flex items-center gap-2">
+                  <HelpCircle size={16} className="text-[#2874F0]" />
+                  <span>Need help with this order or return request?</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSupportSubject(`Issue with Order #${order.orderNumber}`);
+                    setSupportCategory("ORDER_ISSUE");
+                    setSupportMessage("");
+                    setIsSupportModalOpen(true);
+                  }}
+                  className="text-[#2874F0] font-bold hover:underline cursor-pointer"
+                >
+                  Contact Support
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  toast({
-                    type: "info",
-                    title: "24x7 Customer Support",
-                    message: "Support ticket generated for Order #" + order.orderNumber,
-                  })
-                }
-                className="text-[#2874F0] font-bold hover:underline cursor-pointer"
-              >
-                Contact Support
-              </button>
+              {supportTickets.length > 0 && (
+                <div className="border-t border-[#F0F0F0] pt-3 space-y-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#878787]">Recent Support Requests</p>
+                  {supportTickets.slice(0, 3).map((t: any) => (
+                    <div key={String(t.id || t.ticketNumber)} className="text-xs border border-[#F0F0F0] rounded-sm p-2.5 bg-[#FAFAFA]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[#212121] truncate">{String(t.subject || "Support request")}</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-white text-[#555] whitespace-nowrap">{String(t.status || "OPEN").replace(/_/g, " ")}</span>
+                      </div>
+                      <p className="text-[#878787] mt-1 truncate">{String(t.message || "")}</p>
+                      <p className="text-[10px] text-[#878787] mt-1">{t.ticketNumber ? `Ticket ${t.ticketNumber} · ` : ""}{t.createdAt ? formatDate(String(t.createdAt)) : ""}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -953,6 +1027,53 @@ export function OrderDetailsClient({ orderId }: { orderId: string }) {
         </div>
       )}
 
+
+      {/* ── CONTACT SUPPORT MODAL ───────────────────────────────────────────── */}
+      {isSupportModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => { if (!isSupportSubmitting) setIsSupportModalOpen(false); }}>
+          <div className="bg-white rounded-sm max-w-lg w-full p-6 shadow-xl space-y-4 border border-[#E0E0E0] animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-[#F0F0F0] pb-3">
+              <h3 className="font-bold text-sm text-[#212121] flex items-center gap-1.5">
+                <HelpCircle size={16} className="text-[#2874F0]" />
+                Contact Support - Order #{order.orderNumber}
+              </h3>
+              <button onClick={() => !isSupportSubmitting && setIsSupportModalOpen(false)} className="text-gray-400 hover:text-gray-600 text-sm">✕</button>
+            </div>
+
+            <p className="text-xs text-[#555] leading-relaxed">
+              Submit a support request for this order. Our support team will review it and update the ticket status.
+            </p>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#212121] uppercase tracking-wider mb-1.5">Category</label>
+                <select value={supportCategory} onChange={(e) => setSupportCategory(e.target.value)} className="w-full h-10 px-3 text-xs bg-white border border-[#E0E0E0] rounded-xs focus:outline-none focus:border-[#2874F0]">
+                  <option value="ORDER_ISSUE">Order Issue</option>
+                  <option value="DELIVERY_ISSUE">Delivery Issue</option>
+                  <option value="PAYMENT_ISSUE">Payment / Refund</option>
+                  <option value="RETURN_REPLACEMENT">Return / Replacement</option>
+                  <option value="PRODUCT_ISSUE">Product Issue</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#212121] uppercase tracking-wider mb-1.5">Subject</label>
+                <input type="text" value={supportSubject} onChange={(e) => setSupportSubject(e.target.value)} maxLength={200} className="w-full h-10 px-3 text-xs bg-white border border-[#E0E0E0] rounded-xs focus:outline-none focus:border-[#2874F0]" placeholder="Brief issue summary" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#212121] uppercase tracking-wider mb-1.5">Message</label>
+                <textarea value={supportMessage} onChange={(e) => setSupportMessage(e.target.value)} rows={5} maxLength={2000} className="w-full px-3 py-2 text-xs bg-white border border-[#E0E0E0] rounded-xs focus:outline-none focus:border-[#2874F0] resize-y" placeholder="Describe the issue with this order..." />
+                <p className="text-[10px] text-[#878787] mt-1">Order #{order.orderNumber} will be attached to this ticket.</p>
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-2 justify-end">
+              <Button variant="outline" size="sm" onClick={() => setIsSupportModalOpen(false)} disabled={isSupportSubmitting} className="text-xs">Cancel</Button>
+              <Button variant="primary" size="sm" onClick={handleSubmitSupportTicket} isLoading={isSupportSubmitting} className="text-xs font-bold">Submit Request</Button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* ── RETURN / REPLACEMENT MODAL ─────────────────────────────────────────── */}
       {isReturnModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => { if (!isReturning) setIsReturnModalOpen(false); }}>
