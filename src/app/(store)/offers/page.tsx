@@ -1,10 +1,12 @@
 import React from "react";
+import { connection } from "next/server";
 import { DealsSection } from "@/components/home/DealsSection";
 import { getPublicHomepageSections } from "@/backend/services/homepageSectionService";
 
 export const instant = false;
 
 export default async function OffersPage() {
+  await connection();
   const sections = await getPublicHomepageSections().catch(() => []);
   const dealsSection = (sections || []).find((s: any) => String(s?.key) === "deals-of-day");
   const products = Array.isArray(dealsSection?.products) ? dealsSection.products : [];
