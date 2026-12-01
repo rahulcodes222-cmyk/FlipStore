@@ -80,70 +80,87 @@ export function DealsSection({
           {!isExpired && <p className="text-xs text-[#878787] mt-0.5">{subtitle}</p>}
         </div>
 
-        {/* Live Urgency Countdown Timer */}
-        <div className="flex items-center gap-3 self-start sm:self-auto">
-          {timerEndsAt && isExpired ? (
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#616161] bg-[#F5F5F5] border border-[#E0E0E0] px-2.5 py-1.5 rounded-xs">
-              <Timer size={14} className="text-[#878787]" />
-              <span>Deal ended</span>
-            </div>
-          ) : timeLeft && !isExpired ? (
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#878787]">
-              <Timer size={16} className="text-[#2874F0]" />
-              <span className="hidden sm:inline">Ends in:</span>
-              <div className="flex items-center gap-1 font-mono text-xs font-bold text-white">
-                <span className="bg-[#172337] px-1.5 py-0.5 rounded-xs">{formatUnit(timeLeft.hours)}h</span>
-                <span className="text-[#172337]">:</span>
-                <span className="bg-[#172337] px-1.5 py-0.5 rounded-xs">{formatUnit(timeLeft.minutes)}m</span>
-                <span className="text-[#172337]">:</span>
-                <span className="bg-[#FB641B] px-1.5 py-0.5 rounded-xs">{formatUnit(timeLeft.seconds)}s</span>
-              </div>
-            </div>
-          ) : null}
+        {/* Ended badge (top-right) */}
+        {isExpired && (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs border border-[#E0E0E0] bg-[#F5F5F5] text-[#616161] text-xs font-semibold">
+            <Timer size={12} className="text-[#878787]" />
+            Ended
+          </span>
+        )}
 
-          {showViewAll && (
-            <Link
-              href={viewAllHref}
-              className="inline-flex items-center gap-1 bg-[#2874F0] hover:bg-[#1259c7] text-white text-xs font-bold px-3.5 py-1.5 rounded-xs shadow-2xs transition-colors shrink-0"
-            >
-              <span>VIEW ALL</span>
-              <ArrowRight size={13} />
-            </Link>
-          )}
-        </div>
+        {/* Live Urgency Countdown Timer */}
+        {!isExpired && (
+          <div className="flex items-center gap-3 self-start sm:self-auto">
+            {timeLeft ? (
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#878787]">
+                <Timer size={16} className="text-[#2874F0]" />
+                <span className="hidden sm:inline">Ends in:</span>
+                <div className="flex items-center gap-1 font-mono text-xs font-bold text-white">
+                  <span className="bg-[#172337] px-1.5 py-0.5 rounded-xs">{formatUnit(timeLeft.hours)}h</span>
+                  <span className="text-[#172337]">:</span>
+                  <span className="bg-[#172337] px-1.5 py-0.5 rounded-xs">{formatUnit(timeLeft.minutes)}m</span>
+                  <span className="text-[#172337]">:</span>
+                  <span className="bg-[#FB641B] px-1.5 py-0.5 rounded-xs">{formatUnit(timeLeft.seconds)}s</span>
+                </div>
+              </div>
+            ) : null}
+
+            {showViewAll && (
+              <Link
+                href={viewAllHref}
+                className="inline-flex items-center gap-1 bg-[#2874F0] hover:bg-[#1259c7] text-white text-xs font-bold px-3.5 py-1.5 rounded-xs shadow-2xs transition-colors shrink-0"
+              >
+                <span>VIEW ALL</span>
+                <ArrowRight size={13} />
+              </Link>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Deals Ended Banner */}
       {isExpired && (
-        <div className="relative flex flex-col md:flex-row items-center gap-4 md:gap-6 px-4 py-6 rounded-2xl bg-[#F0F4FF] border border-[#E0E7FF] mb-6">
-          <div className="flex flex-col items-center gap-3 md:items-start md:gap-4">
-            <div className="relative w-32 h-32 md:w-40 md:h-40 bg-white/70 rounded-2xl shadow-sm border border-white/80 flex items-center justify-center overflow-hidden">
-              <svg
-                width="44"
-                height="48"
-                fill="none"
-                stroke="#2874F0"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-[#2874F0]"
-              >
-                <path d="M8 16a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v12a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2z" />
-                <path d="M12 8l2 8" />
-                <path d="M20 8l-2 8" />
-              </svg>
-              <div className="absolute -right-3 -bottom-3 w-12 h-12 bg-[#2874F0] rounded-full flex items-center justify-center shadow-lg ring-4 ring-blue-100">
-                <Clock size={20} className="text-white" />
-              </div>
+        <div className="relative flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-6 px-4 py-6 rounded-2xl bg-[#F0F4FF] border border-[#E0E7FF] mb-6">
+          {/* Illustration */}
+          <div className="relative w-32 h-32 md:w-40 md:h-40 bg-white/70 rounded-2xl shadow-sm border border-white/80 flex items-center justify-center overflow-hidden shrink-0">
+            <svg
+              width="44"
+              height="48"
+              fill="none"
+              stroke="#2874F0"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-[#2874F0]"
+            >
+              <path d="M8 16a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v12a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2z" />
+              <path d="M12 8l2 8" />
+              <path d="M20 8l-2 8" />
+            </svg>
+            <div className="absolute -right-3 -bottom-3 w-12 h-12 bg-[#2874F0] rounded-full flex items-center justify-center shadow-lg ring-4 ring-blue-100">
+              <Clock size={20} className="text-white" />
             </div>
-            <div className="text-center md:text-left">
-              <h3 className="text-lg sm:text-xl font-bold text-[#212121] leading-tight">
-                Today's Deals Have Ended!
-              </h3>
-              <p className="text-sm text-[#616161] mt-1">
-                Don't worry! New exciting deals are coming soon.
-              </p>
-            </div>
+          </div>
+
+          {/* Text content */}
+          <div className="flex-1 min-w-0">
+            <h3 className="text-lg sm:text-xl font-bold text-[#212121] leading-tight">
+              Today's Deals Have Ended!
+            </h3>
+            <p className="text-sm text-[#616161] mt-1">
+              Don't worry! New exciting deals are coming soon.
+            </p>
+            <Link
+              href={viewAllHref}
+              className="inline-flex items-center gap-1.5 mt-3 bg-[#2874F0] hover:bg-[#1259c7] text-white text-sm font-bold px-4 py-2 rounded-xs shadow-sm transition-colors"
+            >
+              Explore All Products
+              <ArrowRight size={14} />
+            </Link>
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-[#616161] hover:text-[#2874F0] transition-colors cursor-pointer select-none">
+              <Bell size={14} />
+              Notify me when new deals arrive
+            </p>
           </div>
         </div>
       )}
